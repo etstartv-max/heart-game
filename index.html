@@ -1,0 +1,898 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>💖 하트 박스 게임</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Jua&family=Noto+Sans+KR:wght@400;700;900&display=swap');
+
+:root {
+  --pink: #ff4d8d;
+  --pink-dark: #c2185b;
+  --pink-light: #ff80ab;
+  --rose: #ff1744;
+  --bg1: #fff0f6;
+  --bg2: #fce4ec;
+  --purple: #9c27b0;
+  --gold: #ffd700;
+  --shadow: rgba(255,77,141,0.25);
+}
+
+* { box-sizing: border-box; margin: 0; padding: 0; user-select: none; }
+
+html, body {
+  width: 100%; min-height: 100vh;
+  font-family: 'Jua', sans-serif;
+  overflow-x: hidden;
+}
+
+/* ── SITE LAYOUT ── */
+body {
+  background: linear-gradient(135deg, #fff0f6 0%, #fce4ec 40%, #f3e5f5 100%);
+  display: flex; flex-direction: column; align-items: center;
+}
+
+/* Floating hearts background */
+.bg-hearts { position: fixed; inset: 0; pointer-events: none; z-index: 0; overflow: hidden; }
+.bg-h {
+  position: absolute; font-size: 1.4rem; opacity: 0.08;
+  animation: floatUp linear infinite;
+}
+@keyframes floatUp {
+  0%   { transform: translateY(110vh) rotate(0deg); opacity: 0.08; }
+  100% { transform: translateY(-10vh) rotate(360deg); opacity: 0; }
+}
+
+/* HEADER */
+header {
+  position: relative; z-index: 10;
+  width: 100%; max-width: 1100px;
+  display: flex; align-items: center; justify-content: space-between;
+  padding: 18px 32px 0;
+}
+.logo {
+  font-size: 1.8rem; color: var(--pink-dark);
+  text-shadow: 2px 2px 0 #ffcdd2;
+  letter-spacing: 1px;
+}
+.logo span { color: var(--pink); }
+nav { display: flex; gap: 12px; align-items: center; }
+.nav-btn {
+  background: white; border: 2.5px solid var(--pink-light);
+  color: var(--pink-dark); border-radius: 50px;
+  padding: 7px 20px; font-family: 'Jua', sans-serif;
+  font-size: 0.95rem; cursor: pointer;
+  transition: all 0.15s; box-shadow: 0 2px 10px var(--shadow);
+}
+.nav-btn:hover { background: var(--pink); color: white; border-color: var(--pink); }
+.nav-btn.active { background: var(--pink); color: white; border-color: var(--pink); }
+
+/* HERO */
+.hero {
+  position: relative; z-index: 5;
+  text-align: center; padding: 22px 20px 10px;
+}
+.hero h1 {
+  font-size: clamp(2rem, 5vw, 3.2rem);
+  color: var(--pink-dark);
+  text-shadow: 3px 3px 0 #ffcdd2, 6px 6px 0 rgba(255,77,141,0.1);
+  line-height: 1.1; letter-spacing: 2px;
+}
+.hero p {
+  font-family: 'Noto Sans KR', sans-serif;
+  color: #ad1457; font-size: 1rem; margin-top: 6px;
+  opacity: 0.8;
+}
+
+/* GAME AREA */
+#game-section {
+  position: relative; z-index: 5;
+  display: flex; flex-direction: column; align-items: center;
+  padding: 6px 20px 0;
+}
+
+/* HUD */
+#hud {
+  display: flex; gap: 0; align-items: stretch;
+  margin-bottom: 12px;
+  background: white;
+  border-radius: 20px;
+  box-shadow: 0 6px 28px var(--shadow);
+  border: 3px solid #ffcdd2;
+  overflow: hidden;
+}
+.hud-item {
+  display: flex; flex-direction: column; align-items: center;
+  padding: 10px 28px;
+  border-right: 2px solid #ffebee;
+  position: relative;
+}
+.hud-item:last-child { border-right: none; }
+.hud-label {
+  font-size: 0.68rem; color: #f48fb1;
+  font-family: 'Noto Sans KR', sans-serif;
+  text-transform: uppercase; letter-spacing: 1px;
+}
+.hud-value { font-size: 1.8rem; color: var(--pink-dark); line-height: 1.1; }
+.hud-value.combo { color: var(--purple); }
+.hud-value.time { color: var(--rose); }
+
+/* TIMER BAR */
+#timer-bar-wrap {
+  width: 968px; max-width: 96vw;
+  height: 12px; background: #fce4ec;
+  border-radius: 99px; margin-bottom: 10px;
+  overflow: hidden; border: 2px solid #f48fb1;
+  box-shadow: 0 2px 8px var(--shadow);
+}
+#timer-bar {
+  height: 100%; width: 100%;
+  background: linear-gradient(90deg, #ec407a, #f06292, #ff80ab);
+  border-radius: 99px;
+  transition: width 0.25s linear, background 0.6s;
+  box-shadow: 0 0 10px rgba(236,64,122,0.4);
+}
+
+/* BOARD */
+#board-wrap {
+  position: relative;
+  background: #fff5f9;
+  border: 4px solid #e91e8c;
+  border-radius: 16px;
+  box-shadow:
+    0 0 0 8px rgba(233,30,140,0.10),
+    0 14px 48px rgba(233,30,140,0.22),
+    0 4px 12px rgba(0,0,0,0.10);
+  padding: 8px;
+  cursor: crosshair;
+}
+
+canvas { display: block; border-radius: 10px; }
+
+#selection-box {
+  position: absolute;
+  border: 2.5px dashed var(--pink);
+  background: rgba(255,77,141,0.07);
+  border-radius: 6px;
+  pointer-events: none;
+  display: none;
+}
+
+#sum-badge {
+  position: absolute;
+  top: -20px; right: 12px;
+  color: white; font-size: 1rem;
+  padding: 3px 16px; border-radius: 20px;
+  display: none;
+  box-shadow: 0 3px 12px rgba(0,0,0,0.2);
+  font-weight: bold; letter-spacing: 1px;
+  transition: background 0.15s;
+}
+
+/* SOUND TOGGLE */
+#sound-btn {
+  position: absolute; top: -44px; left: 0;
+  background: white; border: 2px solid #f8bbd0;
+  border-radius: 50px; padding: 5px 14px;
+  font-family: 'Jua', sans-serif; font-size: 0.9rem;
+  color: var(--pink-dark); cursor: pointer;
+  box-shadow: 0 2px 10px var(--shadow);
+  transition: all 0.15s;
+}
+#sound-btn:hover { background: var(--pink); color: white; }
+
+/* RESTART BUTTON */
+#restart-btn {
+  position: absolute; top: -44px; right: 0;
+  background: var(--pink-dark); border: 2px solid var(--pink-dark);
+  border-radius: 50px; padding: 5px 18px;
+  font-family: 'Jua', sans-serif; font-size: 0.9rem;
+  color: white; cursor: pointer;
+  box-shadow: 0 2px 10px var(--shadow);
+  transition: all 0.15s;
+  display: none;
+}
+#restart-btn:hover { background: var(--rose); border-color: var(--rose); transform: translateY(-1px); }
+
+/* OVERLAY */
+#overlay {
+  position: fixed; inset: 0;
+  background: rgba(136,14,79,0.45);
+  display: flex; align-items: center; justify-content: center;
+  z-index: 200; backdrop-filter: blur(6px);
+}
+#overlay-box {
+  background: linear-gradient(160deg, #fff, #fff0f6);
+  border-radius: 28px; padding: 48px 64px;
+  text-align: center;
+  box-shadow: 0 24px 80px rgba(136,14,79,0.35);
+  border: 4px solid #f8bbd0;
+  max-width: 480px; width: 90%;
+  position: relative; overflow: hidden;
+}
+#overlay-box::before {
+  content: '💖';
+  position: absolute; font-size: 8rem; opacity: 0.06;
+  top: -20px; right: -20px; pointer-events: none;
+}
+#overlay-box h2 { font-size: 2.2rem; color: var(--pink-dark); margin-bottom: 6px; }
+#overlay-box p {
+  color: #ad1457; font-family: 'Noto Sans KR', sans-serif;
+  margin-bottom: 20px; font-size: 1rem; line-height: 1.7;
+}
+#final-score {
+  font-size: 3.8rem; color: var(--pink);
+  margin: 8px 0 20px;
+  text-shadow: 2px 2px 0 #ffcdd2;
+}
+.rank-badge {
+  display: inline-block; background: var(--gold);
+  color: #5d4037; border-radius: 50px;
+  padding: 4px 20px; font-size: 1rem; margin-bottom: 16px;
+  box-shadow: 0 2px 10px rgba(255,215,0,0.4);
+}
+
+button#start-btn {
+  background: linear-gradient(135deg, var(--pink), var(--pink-dark));
+  color: white; border: none; border-radius: 50px;
+  padding: 15px 50px; font-size: 1.25rem;
+  font-family: 'Jua', sans-serif; cursor: pointer;
+  box-shadow: 0 6px 24px var(--shadow);
+  transition: transform 0.1s, box-shadow 0.1s;
+  letter-spacing: 1px;
+}
+button#start-btn:hover { transform: translateY(-3px); box-shadow: 0 10px 30px var(--shadow); }
+button#start-btn:active { transform: translateY(0); }
+
+/* COMBO POP */
+.combo-pop {
+  position: absolute;
+  font-size: 1.5rem; color: var(--pink-dark);
+  pointer-events: none;
+  animation: popUp 0.9s cubic-bezier(0.22,1,0.36,1) forwards;
+  z-index: 20;
+  text-shadow: 0 2px 10px rgba(255,77,141,0.4);
+  white-space: nowrap;
+}
+@keyframes popUp {
+  0%   { opacity: 1; transform: translateY(0) scale(0.8); }
+  30%  { opacity: 1; transform: translateY(-20px) scale(1.2); }
+  100% { opacity: 0; transform: translateY(-70px) scale(1.4); }
+}
+
+/* HEART BURST particles */
+.particle {
+  position: absolute; pointer-events: none;
+  font-size: 1rem; z-index: 15;
+  animation: burst 0.7s ease-out forwards;
+}
+@keyframes burst {
+  0%   { opacity: 1; transform: translate(0,0) scale(1); }
+  100% { opacity: 0; transform: var(--tx) scale(0); }
+}
+
+/* BOTTOM INFO */
+.info-bar {
+  position: relative; z-index: 5;
+  display: flex; gap: 16px; margin-top: 14px; margin-bottom: 30px;
+  font-family: 'Noto Sans KR', sans-serif; font-size: 0.85rem;
+  color: #ad1457; opacity: 0.7;
+}
+.info-bar span::before { content: '💡 '; }
+
+/* FOOTER */
+footer {
+  position: relative; z-index: 5;
+  width: 100%; text-align: center;
+  padding: 18px;
+  font-family: 'Noto Sans KR', sans-serif;
+  font-size: 0.8rem; color: #f06292; opacity: 0.6;
+  border-top: 1px solid #fce4ec;
+  margin-top: auto;
+}
+</style>
+</head>
+<body>
+
+<!-- Floating BG hearts -->
+<div class="bg-hearts" id="bgHearts"></div>
+
+<!-- HEADER -->
+<header>
+  <div class="logo">💖 <span>하트</span>박스</div>
+  <nav>
+    <button class="nav-btn active" onclick="scrollToGame()">게임하기</button>
+    <button class="nav-btn" id="sound-toggle-nav" onclick="toggleSound()">🔊 소리</button>
+  </nav>
+</header>
+
+<!-- HERO -->
+<div class="hero">
+  <h1>💖 하트 박스 게임 💖</h1>
+  <p>합이 10이 되는 하트를 드래그해서 선택하세요! 60초 안에 최고 점수에 도전!</p>
+</div>
+
+<!-- GAME -->
+<div id="game-section">
+  <div id="hud">
+    <div class="hud-item">
+      <span class="hud-label">⭐ 점수</span>
+      <span class="hud-value" id="score-display">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">🔥 콤보</span>
+      <span class="hud-value combo" id="combo-display">×1</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">💖 제거</span>
+      <span class="hud-value" id="cleared-display">0</span>
+    </div>
+    <div class="hud-item">
+      <span class="hud-label">⏱ 남은 시간</span>
+      <span class="hud-value time" id="time-display">60</span>
+    </div>
+  </div>
+
+  <div id="timer-bar-wrap"><div id="timer-bar"></div></div>
+
+  <div id="board-wrap">
+    <button id="sound-btn" onclick="toggleSound()">🔊 소리 ON</button>
+    <button id="restart-btn" onclick="restartGame()">🔄 재시작</button>
+    <canvas id="gameCanvas"></canvas>
+    <div id="selection-box"></div>
+    <div id="sum-badge">합: <span id="sum-val">0</span></div>
+  </div>
+
+  <div class="info-bar">
+    <span>드래그로 하트 선택</span>
+    <span>합이 10이면 제거!</span>
+    <span>콤보로 배율 증가</span>
+  </div>
+</div>
+
+<!-- OVERLAY -->
+<div id="overlay">
+  <div id="overlay-box">
+    <h2>💖 하트 박스 게임</h2>
+    <p>합이 <b>10</b>이 되도록 하트를 드래그하세요!<br>연속 성공 시 콤보 배율이 올라갑니다.</p>
+    <button id="start-btn">게임 시작! 💖</button>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<footer>💖 Heart Box Game &nbsp;|&nbsp; 합이 10이 되는 하트를 찾아라!</footer>
+
+<script>
+// ═══════════════════════════════════════
+//  AUDIO ENGINE (Web Audio API)
+// ═══════════════════════════════════════
+let audioCtx = null;
+let soundOn = true;
+let bgmNodes = [];
+
+function getAudioCtx() {
+  if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+  return audioCtx;
+}
+
+function playTone(freq, type, duration, vol=0.3, delay=0) {
+  if (!soundOn) return;
+  const ctx = getAudioCtx();
+  const osc = ctx.createOscillator();
+  const gain = ctx.createGain();
+  osc.connect(gain); gain.connect(ctx.destination);
+  osc.type = type;
+  osc.frequency.setValueAtTime(freq, ctx.currentTime + delay);
+  gain.gain.setValueAtTime(0, ctx.currentTime + delay);
+  gain.gain.linearRampToValueAtTime(vol, ctx.currentTime + delay + 0.01);
+  gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + delay + duration);
+  osc.start(ctx.currentTime + delay);
+  osc.stop(ctx.currentTime + delay + duration + 0.05);
+}
+
+// SFX: select success (ascending arpeggio)
+function sfxSuccess(combo) {
+  const notes = [523, 659, 784, 1047];
+  notes.forEach((f, i) => playTone(f * (1 + (combo-1)*0.05), 'sine', 0.18, 0.22, i * 0.06));
+  // sparkle
+  playTone(2093, 'sine', 0.12, 0.1, 0.1);
+}
+
+// SFX: fail (low thud)
+function sfxFail() {
+  playTone(150, 'sawtooth', 0.12, 0.15);
+  playTone(120, 'square', 0.1, 0.08, 0.06);
+}
+
+// SFX: hover/select tick
+function sfxTick() {
+  playTone(880, 'sine', 0.04, 0.06);
+}
+
+// SFX: game over
+function sfxGameOver() {
+  [400,350,300,200].forEach((f,i) => playTone(f,'sawtooth',0.3,0.2,i*0.12));
+}
+
+// ═══════════════════════════════════════
+//  BGM: 오리지널 팝 루프 (BPM 140)
+// ═══════════════════════════════════════
+const BGM_BPM  = 140;
+const BGM_BEAT = 60 / BGM_BPM;
+
+const melodyNotes = [
+  523, 587, 659, 698, 784, 880, 988, 1047,
+  988, 880, 784, 698, 659, 587, 523
+];
+const bassNotes = [131, 165, 196, 131, 165, 196, 220, 196];
+const chordNotes = [[261,329,392],[293,370,440],[246,311,370],[261,329,392]];
+
+let bgmScheduler = null;
+let bgmStep2 = 0;
+let bgmBeat2 = 0;
+
+function startBGM() {
+  stopBGM();
+  if (!soundOn) return;
+  const ctx = getAudioCtx();
+  bgmStep2 = 0; bgmBeat2 = 0;
+
+  function beat() {
+    if (!soundOn) return;
+    const t = ctx.currentTime;
+    const step = bgmStep2 % melodyNotes.length;
+    const bassStep = bgmBeat2 % bassNotes.length;
+    const chordStep = Math.floor(bgmBeat2 / 4) % chordNotes.length;
+
+    // Bass
+    if (bgmBeat2 % 2 === 0) {
+      const bo = ctx.createOscillator(), bg = ctx.createGain();
+      bo.connect(bg); bg.connect(ctx.destination);
+      bo.type = 'triangle';
+      bo.frequency.setValueAtTime(bassNotes[bassStep], t);
+      bg.gain.setValueAtTime(0.18, t);
+      bg.gain.exponentialRampToValueAtTime(0.001, t + BGM_BEAT * 1.8);
+      bo.start(t); bo.stop(t + BGM_BEAT * 2);
+    }
+
+    // Melody (every other step)
+    if (bgmStep2 % 2 === 0) {
+      const mo = ctx.createOscillator(), mg = ctx.createGain();
+      mo.connect(mg); mg.connect(ctx.destination);
+      mo.type = 'sine';
+      mo.frequency.setValueAtTime(melodyNotes[step], t);
+      mg.gain.setValueAtTime(0.12, t);
+      mg.gain.exponentialRampToValueAtTime(0.001, t + BGM_BEAT);
+      mo.start(t); mo.stop(t + BGM_BEAT + 0.05);
+    }
+
+    // Pad chord (every 4 beats)
+    if (bgmBeat2 % 4 === 0) {
+      chordNotes[chordStep].forEach(freq => {
+        const co = ctx.createOscillator(), cg = ctx.createGain();
+        co.connect(cg); cg.connect(ctx.destination);
+        co.type = 'triangle';
+        co.frequency.setValueAtTime(freq * 0.5, t);
+        cg.gain.setValueAtTime(0, t);
+        cg.gain.linearRampToValueAtTime(0.06, t + 0.05);
+        cg.gain.exponentialRampToValueAtTime(0.001, t + BGM_BEAT * 4);
+        co.start(t); co.stop(t + BGM_BEAT * 4 + 0.1);
+      });
+    }
+
+    // Hi-hat
+    {
+      const buf = ctx.createBuffer(1, ctx.sampleRate * 0.05, ctx.sampleRate);
+      const d = buf.getChannelData(0);
+      for (let i = 0; i < d.length; i++) d[i] = (Math.random() * 2 - 1) * 0.5;
+      const src = ctx.createBufferSource(), hg = ctx.createGain();
+      src.buffer = buf; src.connect(hg); hg.connect(ctx.destination);
+      hg.gain.setValueAtTime(bgmBeat2 % 2 === 0 ? 0.08 : 0.04, t);
+      hg.gain.exponentialRampToValueAtTime(0.001, t + 0.05);
+      src.start(t); src.stop(t + 0.06);
+    }
+
+    bgmStep2++;
+    bgmBeat2++;
+  }
+
+  beat();
+  bgmScheduler = setInterval(beat, BGM_BEAT * 1000 * 0.5);
+}
+
+function stopBGM() {
+  if (bgmScheduler) { clearInterval(bgmScheduler); bgmScheduler = null; }
+  bgmStep2 = 0; bgmBeat2 = 0;
+}
+
+function toggleSound() {
+  soundOn = !soundOn;
+  const label = soundOn ? '🔊 소리 ON' : '🔇 소리 OFF';
+  document.getElementById('sound-btn').textContent = label;
+  document.getElementById('sound-toggle-nav').textContent = soundOn ? '🔊 소리' : '🔇 소리';
+  if (soundOn && gameActive) startBGM();
+  else if (!soundOn) stopBGM();
+}
+
+// ═══════════════════════════════════════
+//  GAME LOGIC
+// ═══════════════════════════════════════
+const COLS = 15, ROWS = 9, CELL = 64, PAD = 4;
+const W = COLS * CELL, H = ROWS * CELL;
+const GAME_TIME = 60;
+
+const canvas = document.getElementById('gameCanvas');
+const ctx2 = canvas.getContext('2d');
+canvas.width = W; canvas.height = H;
+
+const selBox = document.getElementById('selection-box');
+const sumBadge = document.getElementById('sum-badge');
+const sumVal = document.getElementById('sum-val');
+const scoreDisplay = document.getElementById('score-display');
+const comboDisplay = document.getElementById('combo-display');
+const clearedDisplay = document.getElementById('cleared-display');
+const timeDisplay = document.getElementById('time-display');
+const timerBar = document.getElementById('timer-bar');
+const overlay = document.getElementById('overlay');
+const startBtn = document.getElementById('start-btn');
+const boardWrap = document.getElementById('board-wrap');
+
+let grid = [], score = 0, combo = 1, timeLeft = GAME_TIME, cleared = 0;
+let dragging = false, startX, startY, curX, curY;
+let gameActive = false, timerInterval;
+let removing = new Set(), removeAnim = {};
+let lastSelCount = 0;
+
+// ── HEART DRAW ──
+function drawHeart(x, y, size, num, selected, isRemoving, progress) {
+  const cx = x + size/2, cy = y + size/2;
+  const r = (size/2 - PAD) * 0.95;
+
+  ctx2.save();
+
+  if (isRemoving) {
+    ctx2.globalAlpha = 1 - progress;
+    const s = 1 + progress * 0.5;
+    ctx2.translate(cx, cy);
+    ctx2.scale(s, s);
+    ctx2.translate(-cx, -cy);
+  }
+
+  // shadow
+  ctx2.shadowColor = selected ? 'rgba(255,180,0,0.5)' : 'rgba(255,77,141,0.3)';
+  ctx2.shadowBlur = selected ? 16 : 8;
+  ctx2.shadowOffsetY = 3;
+
+  // heart path
+  function heartPath(ox, oy, scale) {
+    ctx2.beginPath();
+    const s = scale;
+    ctx2.moveTo(ox, oy + s * 0.3);
+    ctx2.bezierCurveTo(ox, oy - s * 0.1, ox - s, oy - s * 0.1, ox - s, oy + s * 0.4);
+    ctx2.bezierCurveTo(ox - s, oy + s * 0.95, ox, oy + s * 1.3, ox, oy + s * 1.5);
+    ctx2.bezierCurveTo(ox, oy + s * 1.3, ox + s, oy + s * 0.95, ox + s, oy + s * 0.4);
+    ctx2.bezierCurveTo(ox + s, oy - s * 0.1, ox, oy - s * 0.1, ox, oy + s * 0.3);
+    ctx2.closePath();
+  }
+
+  const hx = cx, hy = cy - r * 0.12;
+  const hs = r * 0.85;
+
+  heartPath(hx, hy, hs);
+
+  // fill gradient
+  const grad = ctx2.createRadialGradient(hx - hs*0.3, hy, hs*0.1, hx, hy + hs*0.5, hs*1.6);
+  if (selected) {
+    grad.addColorStop(0, '#ffe066');
+    grad.addColorStop(0.5, '#ffaa00');
+    grad.addColorStop(1, '#e65c00');
+  } else {
+    grad.addColorStop(0, '#ff80ab');
+    grad.addColorStop(0.45, '#ff4081');
+    grad.addColorStop(1, '#b7003a');
+  }
+
+  ctx2.fillStyle = grad;
+  ctx2.fill();
+
+  if (selected) {
+    ctx2.shadowBlur = 20;
+    ctx2.shadowColor = '#ffcc00';
+    ctx2.strokeStyle = '#ffd700';
+    ctx2.lineWidth = 2.5;
+    ctx2.stroke();
+  }
+
+  ctx2.shadowBlur = 0; ctx2.shadowOffsetY = 0;
+
+  // Highlight
+  ctx2.save();
+  heartPath(hx, hy, hs);
+  ctx2.clip();
+  ctx2.beginPath();
+  ctx2.ellipse(hx - hs*0.25, hy + hs*0.15, hs*0.32, hs*0.18, -0.6, 0, Math.PI*2);
+  ctx2.fillStyle = 'rgba(255,255,255,0.38)';
+  ctx2.fill();
+  ctx2.restore();
+
+  // Number — large, bold, with dark outline for contrast
+  const fontSize = Math.floor(r * 0.88);
+  ctx2.font = `900 ${fontSize}px Jua, sans-serif`;
+  ctx2.textAlign = 'center';
+  ctx2.textBaseline = 'middle';
+  const numY = cy + r * 0.32;
+
+  // soft drop shadow layer
+  ctx2.save();
+  ctx2.shadowColor = 'rgba(80,0,20,0.7)';
+  ctx2.shadowBlur = 6;
+  ctx2.shadowOffsetY = 2;
+  ctx2.fillStyle = 'rgba(80,0,20,0.35)';
+  ctx2.fillText(num, cx, numY);
+  ctx2.restore();
+
+  // dark stroke outline
+  ctx2.strokeStyle = 'rgba(80,0,20,0.75)';
+  ctx2.lineWidth = fontSize * 0.22;
+  ctx2.lineJoin = 'round';
+  ctx2.strokeText(num, cx, numY);
+
+  // crisp white fill
+  ctx2.fillStyle = 'white';
+  ctx2.shadowBlur = 0;
+  ctx2.fillText(num, cx, numY);
+
+  ctx2.restore();
+}
+
+function initGrid() {
+  grid = [];
+  for (let r = 0; r < ROWS; r++) {
+    grid[r] = [];
+    for (let c = 0; c < COLS; c++) {
+      grid[r][c] = Math.ceil(Math.random() * 9);
+    }
+  }
+  // seed some valid 10-combos
+  for (let i = 0; i < 25; i++) {
+    const r = Math.floor(Math.random() * ROWS);
+    const c = Math.floor(Math.random() * (COLS - 1));
+    const a = Math.ceil(Math.random() * 9);
+    grid[r][c] = a; grid[r][c+1] = 10 - a;
+  }
+}
+
+function getSelected() {
+  const sel = [];
+  const bx1 = Math.min(startX, curX), bx2 = Math.max(startX, curX);
+  const by1 = Math.min(startY, curY), by2 = Math.max(startY, curY);
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] === null) continue;
+      const acx = c*CELL + CELL/2, acy = r*CELL + CELL/2;
+      if (acx >= bx1 && acx <= bx2 && acy >= by1 && acy <= by2)
+        sel.push({r,c});
+    }
+  return sel;
+}
+
+function render() {
+  ctx2.clearRect(0, 0, W, H);
+
+  // Grid lines
+  ctx2.strokeStyle = 'rgba(255,182,193,0.25)';
+  ctx2.lineWidth = 1;
+  for (let r = 0; r <= ROWS; r++) {
+    ctx2.beginPath(); ctx2.moveTo(0,r*CELL); ctx2.lineTo(W,r*CELL); ctx2.stroke();
+  }
+  for (let c = 0; c <= COLS; c++) {
+    ctx2.beginPath(); ctx2.moveTo(c*CELL,0); ctx2.lineTo(c*CELL,H); ctx2.stroke();
+  }
+
+  const selSet = new Set();
+  if (dragging) getSelected().forEach(({r,c}) => selSet.add(r+','+c));
+
+  for (let r = 0; r < ROWS; r++)
+    for (let c = 0; c < COLS; c++) {
+      if (grid[r][c] === null) continue;
+      const key = r+','+c;
+      drawHeart(c*CELL, r*CELL, CELL, grid[r][c],
+        selSet.has(key), removing.has(key), removeAnim[key]||0);
+    }
+}
+
+let animFrame;
+function loop() {
+  for (const key of [...removing]) {
+    removeAnim[key] = (removeAnim[key] || 0) + 0.09;
+    if (removeAnim[key] >= 1) {
+      const [r,c] = key.split(',').map(Number);
+      grid[r][c] = null;
+      removing.delete(key); delete removeAnim[key];
+    }
+  }
+  render();
+  animFrame = requestAnimationFrame(loop);
+}
+
+// ── INPUT ──
+function getBoardPos(e) {
+  const rect = canvas.getBoundingClientRect();
+  const cx = e.touches ? e.touches[0].clientX : e.clientX;
+  const cy = e.touches ? e.touches[0].clientY : e.clientY;
+  return { x: cx - rect.left, y: cy - rect.top };
+}
+
+canvas.addEventListener('mousedown', e => {
+  if (!gameActive) return;
+  const {x,y} = getBoardPos(e);
+  dragging = true; startX = curX = x; startY = curY = y;
+  selBox.style.display = 'block';
+  updateSelBox();
+});
+
+window.addEventListener('mousemove', e => {
+  if (!dragging) return;
+  const {x,y} = getBoardPos(e);
+  curX = x; curY = y;
+  updateSelBox();
+  const sel = getSelected();
+  const s = sel.reduce((a,{r,c}) => a + grid[r][c], 0);
+  if (sel.length > 0) {
+    sumBadge.style.display = 'block';
+    sumVal.textContent = s;
+    sumBadge.style.background = s === 10 ? '#4caf50' : (s > 10 ? '#9c27b0' : '#ff4081');
+  } else {
+    sumBadge.style.display = 'none';
+  }
+  // tick sound on new selection
+  if (sel.length !== lastSelCount) { sfxTick(); lastSelCount = sel.length; }
+});
+
+window.addEventListener('mouseup', () => {
+  if (!dragging) return;
+  dragging = false;
+  selBox.style.display = 'none';
+  sumBadge.style.display = 'none';
+  lastSelCount = 0;
+
+  const sel = getSelected();
+  if (!sel.length) return;
+
+  const sum = sel.reduce((a,{r,c}) => a + grid[r][c], 0);
+  if (sum === 10) {
+    const pts = sel.length * 10 * combo;
+    score += pts; cleared += sel.length;
+    scoreDisplay.textContent = score;
+    clearedDisplay.textContent = cleared;
+    combo++; comboDisplay.textContent = '×' + combo;
+
+    const avgC = sel.reduce((a,{c})=>a+c,0)/sel.length;
+    const avgR = sel.reduce((a,{r})=>a+r,0)/sel.length;
+    const px = avgC * CELL + CELL/2;
+    const py = avgR * CELL;
+
+    showPop(`+${pts}${combo > 2 ? ' 🔥' : ''}`, px, py);
+    spawnParticles(px + 8, py + 8 + 30);
+    sfxSuccess(combo);
+
+    sel.forEach(({r,c}) => removing.add(r+','+c));
+  } else {
+    combo = 1; comboDisplay.textContent = '×1';
+    sfxFail();
+  }
+});
+
+function updateSelBox() {
+  const x1 = Math.min(startX,curX), y1 = Math.min(startY,curY);
+  selBox.style.left  = x1+'px'; selBox.style.top    = y1+'px';
+  selBox.style.width = Math.abs(curX-startX)+'px';
+  selBox.style.height= Math.abs(curY-startY)+'px';
+}
+
+function showPop(text, x, y) {
+  const el = document.createElement('div');
+  el.className = 'combo-pop'; el.textContent = text;
+  el.style.left = (x - 40)+'px'; el.style.top = y+'px';
+  boardWrap.appendChild(el);
+  setTimeout(() => el.remove(), 900);
+}
+
+function spawnParticles(cx, cy) {
+  const emojis = ['💖','✨','💕','⭐','💗'];
+  for (let i = 0; i < 8; i++) {
+    const el = document.createElement('div');
+    el.className = 'particle';
+    el.textContent = emojis[Math.floor(Math.random()*emojis.length)];
+    const angle = (Math.PI * 2 / 8) * i;
+    const dist = 50 + Math.random() * 40;
+    const tx = Math.cos(angle) * dist + 'px,' + Math.sin(angle) * dist + 'px';
+    el.style.setProperty('--tx', `translate(${tx})`);
+    el.style.left = cx + 'px'; el.style.top = cy + 'px';
+    boardWrap.appendChild(el);
+    setTimeout(() => el.remove(), 750);
+  }
+}
+
+// ── GAME FLOW ──
+function startGame() {
+  score = 0; combo = 1; timeLeft = GAME_TIME; cleared = 0;
+  scoreDisplay.textContent = 0; comboDisplay.textContent = '×1';
+  clearedDisplay.textContent = 0; timeDisplay.textContent = GAME_TIME;
+  timerBar.style.width = '100%';
+  timerBar.style.background = 'linear-gradient(90deg, #ec407a, #f06292, #ff80ab)';
+  removing.clear(); removeAnim = {};
+  initGrid(); gameActive = true;
+  overlay.style.display = 'none';
+  document.getElementById('restart-btn').style.display = 'block';
+  if (animFrame) cancelAnimationFrame(animFrame);
+  loop();
+
+  getAudioCtx(); // unlock
+  startBGM();
+
+  clearInterval(timerInterval);
+  timerInterval = setInterval(() => {
+    timeLeft--;
+    timeDisplay.textContent = timeLeft;
+    const pct = timeLeft / GAME_TIME * 100;
+    timerBar.style.width = pct + '%';
+    if (pct < 25) timerBar.style.background = 'linear-gradient(90deg, #f44336, #ff7043)';
+    else if (pct < 55) timerBar.style.background = 'linear-gradient(90deg, #ff9800, #ffcc02)';
+    if (timeLeft <= 0) { clearInterval(timerInterval); endGame(); }
+  }, 1000);
+}
+
+function restartGame() {
+  clearInterval(timerInterval);
+  stopBGM();
+  gameActive = false;
+  startGame();
+}
+
+function getRank(s) {
+  if (s >= 2000) return { label: '💎 전설', msg: '완벽합니다!' };
+  if (s >= 1200) return { label: '🥇 골드', msg: '대단한 실력이에요!' };
+  if (s >= 600)  return { label: '🥈 실버', msg: '훌륭합니다!' };
+  if (s >= 200)  return { label: '🥉 브론즈', msg: '좋아요! 더 연습해보세요.' };
+  return { label: '💪 도전자', msg: '다시 도전해보세요!' };
+}
+
+function endGame() {
+  gameActive = false;
+  stopBGM(); sfxGameOver();
+  overlay.style.display = 'flex';
+  const box = document.getElementById('overlay-box');
+  const rank = getRank(score);
+  box.querySelector('h2').textContent = '⏰ 게임 종료!';
+  box.querySelector('p').innerHTML = `<span class="rank-badge">${rank.label}</span><br>${rank.msg}<br>제거한 하트: <b>${cleared}개</b>`;
+  let fs = document.getElementById('final-score');
+  if (!fs) { fs = document.createElement('div'); fs.id='final-score'; box.insertBefore(fs, startBtn); }
+  fs.style.display = 'block'; fs.textContent = score + '점';
+  startBtn.textContent = '다시 시작! 💖';
+}
+
+startBtn.addEventListener('click', startGame);
+
+function scrollToGame() {
+  document.getElementById('game-section').scrollIntoView({behavior:'smooth'});
+}
+
+// ── BG FLOATING HEARTS ──
+(function() {
+  const wrap = document.getElementById('bgHearts');
+  for (let i = 0; i < 20; i++) {
+    const el = document.createElement('div');
+    el.className = 'bg-h';
+    el.textContent = ['💖','💗','💕','❤️','💓'][Math.floor(Math.random()*5)];
+    el.style.left = Math.random()*100+'vw';
+    el.style.animationDuration = (8 + Math.random()*14)+'s';
+    el.style.animationDelay = (-Math.random()*15)+'s';
+    el.style.fontSize = (0.8 + Math.random()*1.8)+'rem';
+    wrap.appendChild(el);
+  }
+})();
+</script>
+</body>
+</html>
